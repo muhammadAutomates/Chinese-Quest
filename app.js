@@ -131,3 +131,383 @@ const hsk1Data = [
     { char: '一', pinyin: 'yī', translation: 'One', meaning: 'Один', strokes: 1 },
     { char: '一点儿', pinyin: 'yìdiǎnr', translation: 'A little bit', meaning: 'Немного', strokes: 10, isWord: true }
 ];
+
+// ==================== APP LOGIC ====================
+
+// --- State ---
+let score = 0;
+let streak = 0;
+let learnedCount = 0;
+let currentLevel = 1;
+let currentWordIndex = 0;
+
+// Settings
+let isAutoVoice = true;
+let isSlowVoice = false;
+let isLeftHand = false;
+let brushColor = '#2c3e50';
+
+// Canvas context
+let drawingCtx = null;
+let isDrawing = false;
+let lastX = 0;
+let lastY = 0;
+
+// Speech Synthesis
+const synth = window.speechSynthesis;
+
+// Telegram Web App Init
+if (window.Telegram && window.Telegram.WebApp) {
+    const tg = window.Telegram.WebApp;
+    tg.expand();
+    tg.ready();
+    tg.setHeaderColor('#1a1a2e');
+    tg.setBackgroundColor('#1a1a2e');
+}
+
+// --- DOM Elements ---
+const screens = {
+    loading: document.getElementById('loadingScreen'),
+    menu: document.getElementById('mainMenu'),
+    game: document.getElementById('gameScreen'),
+    progress: document.getElementById('progressScreen'),
+    settings: document.getElementById('settingsScreen')
+};
+
+// Canvas elements
+const canvas = document.getElementById('drawingCanvas');
+const canvasOverlay = document.getElementById('canvasOverlay');
+
+// Navigation functions
+function showScreen(screenId) {
+    Object.values(screens).forEach(screen => screen.classList.add('hidden'));
+    screens[screenId].classList.remove('hidden');
+}
+
+// App Initialization
+window.addEventListener('load', () => {
+    // Setup Canvas
+    setupCanvas();
+    
+    // Setup characters grid in progress screen
+    populateProgressGrid();
+
+    // Setup event listeners
+    setupEventListeners();
+
+    // Update menu stats
+    updateMenuStats();
+
+    // Simulate loading delay for effect
+    setTimeout(() => {
+        screens.loading.style.opacity = '0';
+        setTimeout(() => {
+            showScreen('menu');
+        }, 500);
+    }, 1500);
+});
+
+// --- Event Listeners Setup ---
+function setupEventListeners() {
+    // Menu Buttons
+    document.getElementById('startBtn').addEventListener('click', () => {
+        startNewGame();
+    });
+    document.getElementById('continueBtn').addEventListener('click', () => {
+        startNewGame();
+    });
+    document.getElementById('progressBtn').addEventListener('click', () => {
+        updateProgressScreen();
+        showScreen('progress');
+    });
+    document.getElementById('settingsBtn').addEventListener('click', () => {
+        showScreen('settings');
+    });
+
+    // Back Buttons
+    document.getElementById('menuBackBtn').addEventListener('click', () => showScreen('menu'));
+    document.getElementById('progressBackBtn').addEventListener('click', () => showScreen('menu'));
+    document.getElementById('settingsBackBtn').addEventListener('click', () => showScreen('menu'));
+
+    // Canvas Tools
+    document.getElementById('clearCanvasBtn').addEventListener('click', clearCanvas);
+    document.getElementById('undoBtn').addEventListener('click', clearCanvas); // Simple undo = clear for now
+    
+    // Canvas Overlay
+    canvasOverlay.addEventListener('click', () => {
+        canvasOverlay.classList.add('hidden');
+    });
+    canvasOverlay.addEventListener('touchstart', (e) => {
+        e.preventDefault();
+        canvasOverlay.classList.add('hidden');
+    });
+
+    // Game Actions
+    document.getElementById('checkBtn').addEventListener('click', handleCheckAction);
+    document.getElementById('feedbackBtn').addEventListener('click', handleNextWord);
+
+    // Audio Buttons
+    document.getElementById('playNormalBtn').addEventListener('click', () => playAudio(false));
+    document.getElementById('playSlowBtn').addEventListener('click', () => playAudio(true));
+    document.getElementById('autoPlayBtn').addEventListener('click', (e) => {
+        isAutoVoice = !isAutoVoice;
+        e.currentTarget.classList.toggle('active', isAutoVoice);
+    });
+
+    // Settings
+    document.getElementById('autoVoiceToggle').addEventListener('change', (e) => isAutoVoice = e.target.checked);
+    document.getElementById('slowVoiceToggle').addEventListener('change', (e) => isSlowVoice = e.target.checked);
+    
+    // Color Picker
+    document.querySelectorAll('.color-option').forEach(option => {
+        option.addEventListener('click', (e) => {
+            document.querySelectorAll('.color-option').forEach(opt => opt.classList.remove('active'));
+            e.target.classList.add('active');
+            brushColor = e.target.dataset.color;
+        });
+    });
+}
+
+// --- Game Logic ---
+function startNewGame() {
+    currentWordIndex = Math.floor(Math.random() * hsk1Data.length);
+    loadCurrentWord();
+    showScreen('game');
+}
+
+function loadCurrentWord() {
+    const word = hsk1Data[currentWordIndex];
+    
+    // Update UI
+    document.getElementById('charHanzi').textContent = word.char;
+    document.getElementById('charPinyin').textContent = word.pinyin;
+    document.getElementById('charTranslation').textContent = word.translation;
+    document.getElementById('charMeaning').textContent = word.meaning;
+    document.getElementById('strokeCount').textContent = word.strokes;
+
+    // Reset canvas
+    clearCanvas();
+    canvasOverlay.classList.remove('hidden');
+    
+    // Reset badges
+    document.getElementById('newBadge').style.display = 'block';
+    document.getElementById('masteredBadge').style.display = 'none';
+
+    // Play audio
+    if (isAutoVoice) {
+        setTimeout(() => playAudio(isSlowVoice), 500);
+    }
+}
+
+function handleCheckAction() {
+    // In a real app with HanziWriter, we would verify the strokes here.
+    // For now, we accept any drawing as correct to show the flow.
+    
+    // Calculate rewards
+    const xpEarned = 50 + (streak * 5);
+    score += xpEarned;
+    streak += 1;
+    learnedCount = Math.min(learnedCount + 1, hsk1Data.length);
+    
+    // Update Stats
+    document.getElementById('gameScore').textContent = score;
+    document.getElementById('gameStreak').textContent = streak;
+    updateLevel();
+
+    // Show Feedback Modal
+    const modal = document.getElementById('feedbackModal');
+    document.getElementById('feedbackTitle').textContent = 'Отлично!';
+    document.getElementById('feedbackMessage').textContent = `Ты правильно нарисовал иероглиф ${hsk1Data[currentWordIndex].char}!`;
+    document.getElementById('feedbackRewards').innerHTML = `
+        <div class="reward"><span class="reward-icon">⭐</span><span class="reward-value">+${xpEarned} XP</span></div>
+        <div class="reward"><span class="reward-icon">🔥</span><span class="reward-value">Серия x${streak}</span></div>
+    `;
+    modal.classList.remove('hidden');
+    
+    // Mark as mastered visually
+    document.getElementById('newBadge').style.display = 'none';
+    document.getElementById('masteredBadge').style.display = 'block';
+}
+
+function handleNextWord() {
+    document.getElementById('feedbackModal').classList.add('hidden');
+    
+    // Pick next random word
+    currentWordIndex = Math.floor(Math.random() * hsk1Data.length);
+    loadCurrentWord();
+}
+
+function updateLevel() {
+    currentLevel = Math.floor(score / 500) + 1;
+    const currentLevelXp = score % 500;
+    const progressPercent = (currentLevelXp / 500) * 100;
+    
+    document.getElementById('levelNum').textContent = currentLevel;
+    document.getElementById('xpFill').style.width = `${progressPercent}%`;
+}
+
+function updateMenuStats() {
+    document.getElementById('menuScore').textContent = score;
+    document.getElementById('menuStreak').textContent = streak;
+    document.getElementById('menuLearned').textContent = learnedCount;
+}
+
+// --- Audio (Web Speech API) ---
+function playAudio(slow = false) {
+    if (!synth) return;
+    
+    const word = hsk1Data[currentWordIndex];
+    const utterance = new SpeechSynthesisUtterance(word.char);
+    utterance.lang = 'zh-CN';
+    if (slow) {
+        utterance.rate = 0.5;
+    }
+    
+    // Highlight button
+    const btnId = slow ? 'playSlowBtn' : 'playNormalBtn';
+    const btn = document.getElementById(btnId);
+    btn.classList.add('playing');
+    
+    utterance.onend = () => {
+        btn.classList.remove('playing');
+    };
+    
+    synth.cancel(); // Cancel any ongoing speech
+    synth.speak(utterance);
+}
+
+// --- Canvas Drawing Logic ---
+function setupCanvas() {
+    // The frame is 280x280
+    canvas.width = 280;
+    canvas.height = 280;
+    drawingCtx = canvas.getContext('2d');
+    
+    drawingCtx.lineWidth = 12;
+    drawingCtx.lineCap = 'round';
+    drawingCtx.lineJoin = 'round';
+    
+    // Mouse Events
+    canvas.addEventListener('mousedown', startDrawing);
+    canvas.addEventListener('mousemove', draw);
+    canvas.addEventListener('mouseup', stopDrawing);
+    canvas.addEventListener('mouseout', stopDrawing);
+    
+    // Touch Events
+    canvas.addEventListener('touchstart', startDrawingTouch, { passive: false });
+    canvas.addEventListener('touchmove', drawTouch, { passive: false });
+    canvas.addEventListener('touchend', stopDrawing);
+}
+
+function getCursorPosition(e) {
+    const rect = canvas.getBoundingClientRect();
+    let clientX = e.clientX;
+    let clientY = e.clientY;
+    
+    if (e.touches && e.touches.length > 0) {
+        clientX = e.touches[0].clientX;
+        clientY = e.touches[0].clientY;
+    }
+    
+    return {
+        x: clientX - rect.left,
+        y: clientY - rect.top
+    };
+}
+
+function startDrawing(e) {
+    isDrawing = true;
+    const pos = getCursorPosition(e);
+    lastX = pos.x;
+    lastY = pos.y;
+    
+    drawingCtx.beginPath();
+    drawingCtx.strokeStyle = brushColor;
+    drawingCtx.moveTo(lastX, lastY);
+    drawingCtx.lineTo(lastX, lastY);
+    drawingCtx.stroke();
+    
+    // Hide overlay if it's there
+    canvasOverlay.classList.add('hidden');
+}
+
+function startDrawingTouch(e) {
+    e.preventDefault();
+    startDrawing(e);
+}
+
+function draw(e) {
+    if (!isDrawing) return;
+    const pos = getCursorPosition(e);
+    
+    drawingCtx.beginPath();
+    drawingCtx.moveTo(lastX, lastY);
+    drawingCtx.lineTo(pos.x, pos.y);
+    drawingCtx.strokeStyle = brushColor;
+    drawingCtx.stroke();
+    
+    lastX = pos.x;
+    lastY = pos.y;
+}
+
+function drawTouch(e) {
+    e.preventDefault();
+    draw(e);
+}
+
+function stopDrawing() {
+    if (isDrawing) {
+        drawingCtx.closePath();
+        isDrawing = false;
+    }
+}
+
+function clearCanvas() {
+    drawingCtx.clearRect(0, 0, canvas.width, canvas.height);
+}
+
+// --- Progress Screen Logic ---
+function updateProgressScreen() {
+    document.getElementById('totalLearned').textContent = learnedCount;
+    document.getElementById('totalMastered').textContent = Math.floor(learnedCount * 0.8); // Mocked data
+    
+    document.getElementById('dashStreak').textContent = streak;
+    document.getElementById('dashScore').textContent = score;
+    document.getElementById('dashTime').textContent = Math.floor(score / 150) + 'м';
+    
+    const progressPercent = Math.min(Math.round((learnedCount / hsk1Data.length) * 100), 100);
+    document.getElementById('progressPercent').textContent = progressPercent + '%';
+    
+    // Update SVG ring
+    const ring = document.getElementById('progressRing');
+    const radius = ring.r.baseVal.value;
+    const circumference = radius * 2 * Math.PI;
+    const offset = circumference - (progressPercent / 100) * circumference;
+    ring.style.strokeDasharray = `${circumference} ${circumference}`;
+    ring.style.strokeDashoffset = offset;
+}
+
+function populateProgressGrid() {
+    const grid = document.getElementById('charactersGrid');
+    grid.innerHTML = '';
+    
+    hsk1Data.forEach((word, index) => {
+        const charDiv = document.createElement('div');
+        charDiv.className = 'grid-char';
+        // Randomly assign mastered for demo purposes
+        if (index < learnedCount) charDiv.classList.add('mastered');
+        
+        charDiv.innerHTML = `
+            <div class="grid-char-hanzi">${word.char}</div>
+            <div class="grid-char-pinyin">${word.pinyin}</div>
+        `;
+        
+        charDiv.addEventListener('click', () => {
+            currentWordIndex = index;
+            loadCurrentWord();
+            showScreen('game');
+        });
+        
+        grid.appendChild(charDiv);
+    });
+}
