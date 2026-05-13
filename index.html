@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, maximum-scale=1.0">
+    <title>🏮 Chinese Quest - HSK 1</title>
+    <link rel="stylesheet" href="styles.css">
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;700;900&family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div id="particles"></div>
+    
+    <div id="app">
+        <!-- Loading Screen -->
+        <div id="loadingScreen" class="loading-screen">
+            <div class="loading-content">
+                <div class="loading-dragon">🐉</div>
+                <div class="loading-title">Chinese Quest</div>
+                <div class="loading-subtitle">HSK 1 Adventure</div>
+                <div class="loading-bar">
+                    <div class="loading-fill"></div>
+                </div>
+                <div class="loading-text">Загрузка иероглифов...</div>
+            </div>
+        </div>
+
+        <!-- Main Menu -->
+        <div id="mainMenu" class="screen hidden">
+            <div class="menu-bg"></div>
+            <div class="menu-content">
+                <div class="game-logo">
+                    <div class="logo-icon">🏮</div>
+                    <h1 class="logo-title">Chinese Quest</h1>
+                    <p class="logo-subtitle">Приключение HSK 1</p>
+                </div>
+                
+                <div class="menu-stats">
+                    <div class="stat-card">
+                        <div class="stat-icon">⭐</div>
+                        <div class="stat-value" id="menuScore">0</div>
+                        <div class="stat-label">Очки</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon">🔥</div>
+                        <div class="stat-value" id="menuStreak">0</div>
+                        <div class="stat-label">Серия</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon">📚</div>
+                        <div class="stat-value" id="menuLearned">0</div>
+                        <div class="stat-label">Изучено</div>
+                    </div>
+                </div>
+
+                <div class="menu-buttons">
+                    <button class="menu-btn btn-primary" id="startBtn">
+                        <span class="btn-icon">🎮</span>
+                        <span class="btn-text">Начать игру</span>
+                        <span class="btn-glow"></span>
+                    </button>
+                    <button class="menu-btn btn-secondary" id="continueBtn">
+                        <span class="btn-icon">▶️</span>
+                        <span class="btn-text">Продолжить</span>
+                    </button>
+                    <button class="menu-btn btn-secondary" id="progressBtn">
+                        <span class="btn-icon">📊</span>
+                        <span class="btn-text">Мой прогресс</span>
+                    </button>
+                    <button class="menu-btn btn-secondary" id="settingsBtn">
+                        <span class="btn-icon">⚙️</span>
+                        <span class="btn-text">Настройки</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Game Screen -->
+        <div id="gameScreen" class="screen hidden">
+            <!-- Top Bar -->
+            <div class="top-bar">
+                <button class="icon-btn" id="menuBackBtn">⬅️</button>
+                <div class="level-info">
+                    <div class="level-badge">LVL <span id="levelNum">1</span></div>
+                    <div class="xp-bar">
+                        <div class="xp-fill" id="xpFill"></div>
+                    </div>
+                </div>
+                <div class="game-stats">
+                    <div class="game-stat">
+                        <span class="stat-emoji">⭐</span><span id="gameScore">0</span>
+                    </div>
+                    <div class="game-stat">
+                        <span class="stat-emoji">🔥</span>
+                        <span id="gameStreak">0</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Character Stage -->
+            <div class="stage">
+                <div class="stage-bg"></div>
+                
+                <div class="character-display" id="characterDisplay">
+                    <div class="char-card">
+                        <div class="char-glow"></div>
+                        <div class="char-content">
+                            <div class="char-hanzi" id="charHanzi">爱</div>
+                            <div class="char-pinyin" id="charPinyin">ài</div>
+                        </div>
+                        <div class="char-badges">
+                            <span class="badge badge-new" id="newBadge">NEW</span>
+                            <span class="badge badge-mastered" id="masteredBadge">⭐ MASTERED</span>
+                        </div>
+                    </div>
+                    
+                    <div class="char-details">
+                        <div class="detail-card translation-card">
+                            <div class="detail-icon">🇬🇧</div>
+                            <div class="detail-text" id="charTranslation">Love</div>
+                        </div>
+                        <div class="detail-card meaning-card">
+                            <div class="detail-icon">🇷🇺</div>
+                            <div class="detail-text" id="charMeaning">Любовь, любить</div>
+                        </div>
+                        <div class="detail-card stroke-card">
+                            <div class="detail-icon">✏️</div>
+                            <div class="detail-text"><span id="strokeCount">10</span> черт</div>
+                        </div>
+                    </div>
+
+                    <div class="audio-panel">
+                        <button class="audio-btn" id="playNormalBtn" title="Озвучить">
+                            <span class="audio-wave"></span>
+                            <span class="audio-label">🔊</span>
+                        </button>
+                        <button class="audio-btn" id="playSlowBtn" title="Медленно">
+                            <span class="audio-wave slow"></span>
+                            <span class="audio-label">🐢</span>
+                        </button>
+                        <button class="audio-btn" id="autoPlayBtn" title="Авто">
+                            <span class="audio-label">🔁</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Drawing Arena -->
+            <div class="arena">
+                <div class="arena-header">
+                    <div class="arena-title">✍️ Рисуй иероглиф</div>
+                    <div class="arena-hint" id="arenaHint">Следуй шаблону и запомни порядок черт!</div>
+                </div>
+                
+                <div class="canvas-wrapper">
+                    <div class="canvas-frame">
+                        <div class="corner corner-tl"></div>
+                        <div class="corner corner-tr"></div>
+                        <div class="corner corner-bl"></div>
+                        <div class="corner corner-br"></div>
+                        
+                        <canvas id="drawingCanvas"></canvas>
+                        <canvas id="guideCanvas"></canvas>
+                        <canvas id="animationCanvas"></canvas>
+                        
+                        <div class="canvas-overlay" id="canvasOverlay">
+                            <div class="overlay-text">Нажми и рисуй!</div>
+                            <div class="overlay-icon">✋</div>
+                        </div>
+                    </div>
+                    
+                    <div class="canvas-tools">
+                        <button class="tool-btn" id="undoBtn" title="Отменить">↩️</button><button class="tool-btn" id="clearCanvasBtn" title="Очистить">🗑️</button>
+                        <button class="tool-btn" id="showGuideBtn" title="Показать шаблон">👁️</button>
+                        <button class="tool-btn" id="animateBtn" title="Анимация черт">▶️</button>
+                    </div>
+                </div>
+
+                <div class="action-buttons">
+                    <button class="action-btn btn-check" id="checkBtn">
+                        <span class="btn-shine"></span>
+                        <span class="btn-content">
+                            <span class="btn-icon">✅</span>
+                            <span>Проверить</span>
+                        </span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Feedback Modal -->
+            <div class="feedback-modal hidden" id="feedbackModal">
+                <div class="feedback-content" id="feedbackContent">
+                    <div class="feedback-icon" id="feedbackIcon">🎉</div>
+                    <div class="feedback-title" id="feedbackTitle">Отлично!</div>
+                    <div class="feedback-message" id="feedbackMessage">Ты правильно нарисовал иероглиф!</div>
+                    <div class="feedback-rewards" id="feedbackRewards">
+                        <div class="reward">
+                            <span class="reward-icon">⭐</span>
+                            <span class="reward-value">+50 XP</span>
+                        </div>
+                    </div>
+                    <button class="feedback-btn" id="feedbackBtn">Продолжить</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Progress Screen -->
+        <div id="progressScreen" class="screen hidden">
+            <div class="screen-header">
+                <button class="icon-btn" id="progressBackBtn">⬅️</button>
+                <h2 class="screen-title">📊 Твой прогресс</h2>
+            </div>
+            
+            <div class="progress-dashboard">
+                <div class="dashboard-card main-card">
+                    <div class="dashboard-ring">
+                        <svg viewBox="0 0 100 100">
+                            <circle class="ring-bg" cx="50" cy="50" r="45"/>
+                            <circle class="ring-progress" id="progressRing" cx="50" cy="50" r="45"/>
+                        </svg>
+                        <div class="ring-text">
+                            <span class="ring-percent" id="progressPercent">0%</span>
+                            <span class="ring-label">HSK 1</span>
+                        </div>
+                    </div>
+                    <div class="dashboard-info">
+                        <div class="info-item">
+                            <span class="info-value" id="totalLearned">0</span>
+                            <span class="info-label">Изучено</span>
+                        </div>
+                        <div class="info-divider"></div>
+                        <div class="info-item">
+                            <span class="info-value" id="totalMastered">0</span>
+                            <span class="info-label">Освоено</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="dashboard-stats">
+                    <div class="dash-stat">
+                        <div class="dash-stat-icon">🔥</div>
+                        <div class="dash-stat-value" id="dashStreak">0</div>
+                        <div class="dash-stat-label">Лучшая серия</div>
+                    </div>
+                    <div class="dash-stat">
+                        <div class="dash-stat-icon">⭐</div>
+                        <div class="dash-stat-value" id="dashScore">0</div>
+                        <div class="dash-stat-label">Всего очков</div>
+                    </div>
+                    <div class="dash-stat">
+                        <div class="dash-stat-icon">⏱️</div>
+                        <div class="dash-stat-value" id="dashTime">0ч</div><div class="dash-stat-label">Время</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="characters-grid-section">
+                <h3 class="grid-title">🏮 Все иероглифы HSK 1</h3>
+                <div class="characters-grid" id="charactersGrid"></div>
+            </div>
+        </div>
+
+        <!-- Settings Screen -->
+        <div id="settingsScreen" class="screen hidden">
+            <div class="screen-header">
+                <button class="icon-btn" id="settingsBackBtn">⬅️</button>
+                <h2 class="screen-title">⚙️ Настройки</h2>
+            </div>
+            
+            <div class="settings-list">
+                <div class="setting-item">
+                    <div class="setting-info">
+                        <div class="setting-icon">🔊</div>
+                        <div class="setting-text">
+                            <div class="setting-name">Озвучка</div>
+                            <div class="setting-desc">Автоматическое произношение</div>
+                        </div>
+                    </div>
+                    <label class="toggle">
+                        <input type="checkbox" id="autoVoiceToggle" checked>
+                        <span class="toggle-slider"></span>
+                    </label>
+                </div>
+                
+                <div class="setting-item">
+                    <div class="setting-info">
+                        <div class="setting-icon">🐢</div>
+                        <div class="setting-text">
+                            <div class="setting-name">Медленная речь</div>
+                            <div class="setting-desc">По умолчанию медленно</div>
+                        </div>
+                    </div>
+                    <label class="toggle">
+                        <input type="checkbox" id="slowVoiceToggle">
+                        <span class="toggle-slider"></span>
+                    </label>
+                </div>
+                
+                <div class="setting-item">
+                    <div class="setting-info">
+                        <div class="setting-icon">✋</div>
+                        <div class="setting-text">
+                            <div class="setting-name">Левая рука</div>
+                            <div class="setting-desc">Режим для левшей</div>
+                        </div>
+                    </div>
+                    <label class="toggle">
+                        <input type="checkbox" id="leftHandToggle">
+                        <span class="toggle-slider"></span>
+                    </label>
+                </div>
+                
+                <div class="setting-item">
+                    <div class="setting-info">
+                        <div class="setting-icon">🎨</div>
+                        <div class="setting-text">
+                            <div class="setting-name">Цвет чернил</div>
+                            <div class="setting-desc">Выбери цвет кисти</div>
+                        </div>
+                    </div>
+                    <div class="color-picker">
+                        <div class="color-option active" data-color="#2c3e50" style="background: #2c3e50;"></div>
+                        <div class="color-option" data-color="#e74c3c" style="background: #e74c3c;"></div>
+                        <div class="color-option" data-color="#3498db" style="background: #3498db;"></div>
+                        <div class="color-option" data-color="#27ae60" style="background: #27ae60;"></div>
+                        <div class="color-option" data-color="#9b59b6" style="background: #9b59b6;"></div>
+                    </div>
+                </div>
+
+                <div class="setting-item danger">
+                    <div class="setting-info">
+                        <div class="setting-icon">🗑️</div>
+                        <div class="setting-text">
+                            <div class="setting-name">Сбросить прогресс</div>
+                            <div class="setting-desc">Удалить все данные</div></div>
+                    </div>
+                    <button class="btn-danger" id="resetBtn">Сбросить</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
